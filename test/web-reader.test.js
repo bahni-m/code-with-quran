@@ -214,3 +214,36 @@ test('serve scans upward when the preferred port is taken', async () => {
     blocker.close();
   }
 });
+
+/* ─── font ────────────────────────────────────────────────────────────── */
+
+test('the configured font comes first, with the built-in ones behind it', async () => {
+  const { coerceValue, loadConfig, saveConfig } = require('../src/config');
+  const server = web.createServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  try {
+    assert.match((await get(port, '/')).body, /--arabic: "SF Arabic", /);
+    saveConfig({ ...loadConfig(), font: coerceValue('font', ' Amiri Quran ') });
+    assert.match((await get(port, '/')).body, /--arabic: "Amiri Quran", "SF Arabic", /);
+  } finally {
+    server.close();
+  }
+});
+
+test('a font that is not a plain name is refused, by the CLI and in the file', () => {
+  const { coerceValue, loadConfig } = require('../src/config');
+  for (const bad of ['x"; } body { display: none', '</style><script>', 'a, b', 'x'.repeat(101)]) {
+    assert.throws(() => coerceValue('font', bad), /one font name/);
+    fs.writeFileSync(
+      path.join(process.env.CODE_WITH_QURAN_HOME, 'config.json'),
+      JSON.stringify({ font: bad })
+    );
+    assert.equal(loadConfig().font, '');
+  }
+});
+
+test('the page still opens when the config file is unreadable', () => {
+  fs.writeFileSync(path.join(process.env.CODE_WITH_QURAN_HOME, 'config.json'), '{ not json');
+  assert.match(web.page(), /--arabic: "SF Arabic", /);
+});
