@@ -122,6 +122,7 @@ Config lives in `~/.code-with-quran/config.json`; set values with
 | `source` | `quran.com` | External site for `surface browser` — `quran.com`, `tanzil`, `quranwbw`, `alquran.cloud`. |
 | `browser` | `""` | Explicit browser command. Empty = your OS default. |
 | `browserArgs` | `""` | Extra arguments for that command. |
+| `font` | `""` | Font for the Arabic in the bundled browser page, e.g. `"Amiri Quran"`. It must be installed on your computer; the built-in list is the fallback. Refresh the page after changing it. The terminal reader uses your terminal's font. |
 
 ```bash
 code-with-quran config surface web       # browser reader — best under tmux/zellij

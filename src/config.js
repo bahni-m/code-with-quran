@@ -49,6 +49,8 @@ const DEFAULTS = Object.freeze({
   browser: '',
   /** Extra CLI args passed to the browser command, space-separated. */
   browserArgs: '',
+  /** Installed font for the Arabic on the web reader's page. Empty = the built-in list. */
+  font: '',
 });
 
 const KEY_TYPES = {
@@ -62,6 +64,7 @@ const KEY_TYPES = {
   source: 'string',
   browser: 'string',
   browserArgs: 'string',
+  font: 'string',
 };
 
 const ENUMS = {
@@ -70,6 +73,9 @@ const ENUMS = {
   direction: ['logical', 'visual'],
   source: ['quran.com', 'tanzil', 'quranwbw', 'alquran.cloud'],
 };
+
+/** A plain font family name: it is written into the page's CSS, so nothing else gets through. */
+const FONT_NAME = /^[\p{L}\p{M}\p{N} ._-]{0,100}$/u;
 
 function loadConfig() {
   try {
@@ -98,6 +104,7 @@ function sanitise(obj) {
     if (obj[key] === undefined) continue;
     if (typeof obj[key] !== type) continue;
     if (ENUMS[key] && !ENUMS[key].includes(obj[key])) continue;
+    if (key === 'font' && !FONT_NAME.test(obj[key])) continue;
     out[key] = obj[key];
   }
   return out;
@@ -138,6 +145,13 @@ function coerceValue(key, value) {
   }
   if (ENUMS[key] && !ENUMS[key].includes(value)) {
     throw new Error(`"${key}" expects one of: ${ENUMS[key].join(', ')} — got "${value}"`);
+  }
+  if (key === 'font') {
+    const name = value.trim();
+    if (!FONT_NAME.test(name)) {
+      throw new Error(`"font" expects one font name, like Amiri Quran — got "${value}"`);
+    }
+    return name;
   }
   return value;
 }

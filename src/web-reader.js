@@ -109,6 +109,24 @@ function frameData(span = DEFAULT_SPAN) {
 
 /* ─── the page ─────────────────────────────────────────────────────────── */
 
+const ARABIC_FONTS =
+  '"SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", serif';
+
+/** The configured font; an unreadable config must not take the page down. */
+function configuredFont() {
+  try {
+    return loadConfig().font;
+  } catch {
+    return '';
+  }
+}
+
+/** The page, with the configured font ahead of the built-in ones. */
+function page(font = configuredFont()) {
+  const fonts = font ? `"${font}", ${ARABIC_FONTS}` : ARABIC_FONTS;
+  return PAGE.replace('/*arabic-fonts*/', `--arabic: ${fonts};`);
+}
+
 const PAGE = `<!doctype html>
 <html lang="en">
 <head>
@@ -118,6 +136,7 @@ const PAGE = `<!doctype html>
 <style>
   :root {
     --bg: #faf8f3; --ink: #2b2621; --dim: #b6ac9b; --rule: #e7e0d2; --accent: #7d6f57;
+    /*arabic-fonts*/
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #14120f; --ink: #ede6d8; --dim: #6b6353; --rule: #2a261f; --accent: #b7a374; }
@@ -134,11 +153,11 @@ const PAGE = `<!doctype html>
   header { color: var(--dim); font-size: 13px; letter-spacing: .02em; margin-bottom: 2.4rem; }
   header .ar { font-size: 15px; color: var(--accent); }
   .basmalah {
-    font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Scheherazade New", serif;
+    font-family: var(--arabic);
     direction: rtl; color: var(--dim); font-size: 1.3rem; margin-bottom: 2rem;
   }
   .ayah {
-    font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+    font-family: var(--arabic);
     direction: rtl; text-align: center; margin: 1.15rem 0;
     color: var(--dim); font-size: 1.15rem; line-height: 2.05;
     transition: color .4s, opacity .4s;
@@ -294,7 +313,7 @@ function createServer(opts = {}) {
 
     if (req.method === 'GET' && (pathname === '/' || pathname === '')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      res.end(PAGE);
+      res.end(page());
       return;
     }
     if (req.method === 'GET' && pathname === '/api/frame') {
@@ -459,4 +478,5 @@ module.exports = {
   serve,
   ensureServer,
   PAGE,
+  page,
 };
