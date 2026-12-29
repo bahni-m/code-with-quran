@@ -45,6 +45,7 @@ function run(opts = {}) {
     let following = true;
     let scroll = 0;
     let maxScroll = 0;
+    let view = 3;
     let pos = posFromDisk();
     let lastSelfWrite = 0;
     let watcher = null;
@@ -78,8 +79,12 @@ function run(opts = {}) {
       });
       scroll = res.scroll;
       maxScroll = res.maxScroll;
+      view = res.view;
       out.write(CLEAR + res.lines.join('\r\n'));
     }
+
+    // Never scroll past a line: at most one window per press.
+    const step = () => Math.max(1, Math.min(3, view));
 
     // Scroll inside an ayah too long for the pane; space at the end moves on.
     function scrollBy(delta, advanceAtEnd) {
@@ -147,12 +152,12 @@ function run(opts = {}) {
           return move(+1);
         case 'space':
         case 'pagedown':
-          return scrollBy(+3, key.name === 'space');
+          return scrollBy(+step(), key.name === 'space');
         case 'd':
-          return scrollBy(+3, false);
+          return scrollBy(+step(), false);
         case 'u':
         case 'pageup':
-          return scrollBy(-3, false);
+          return scrollBy(-step(), false);
         case 'k':
         case 'p':
         case 'left':
