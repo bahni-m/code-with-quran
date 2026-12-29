@@ -34,6 +34,7 @@ function run(opts = {}) {
           position: { surah: st.surah, ayah: st.ayah },
           following: true,
           direction: loadConfig().direction,
+          translation: loadConfig().translation,
         })
         .join('\n') + '\n'
     );
@@ -70,6 +71,7 @@ function run(opts = {}) {
         following,
         paused: cfg.enabled === false,
         direction: cfg.direction,
+        translation: cfg.translation,
       });
       out.write(CLEAR + lines.join('\r\n'));
     }

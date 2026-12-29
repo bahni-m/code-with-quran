@@ -188,7 +188,7 @@ function label(pos) {
 /**
  * Build the browser URL for a position and source.
  * @param {Position} pos
- * @param {string} source one of: quran.com, tanzil, quranwbw, alquran.cloud
+ * @param {string} source one of: quran.com, tanzil, quranwbw, alquran.cloud, quranenc
  * @returns {string}
  */
 function buildUrl(pos, source) {
@@ -203,6 +203,9 @@ function buildUrl(pos, source) {
     case 'alquran.cloud':
     case 'alquran':
       return `https://alquran.cloud/surah/${s}/${a}`;
+    case 'quranenc':
+    case 'quranenc.com':
+      return `https://quranenc.com/en/browse/english_saheeh/${s}#ayah-${a}`;
     case 'quran.com':
     default:
       return `https://quran.com/${s}/${a}`;

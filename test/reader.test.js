@@ -27,7 +27,7 @@ test.afterEach(() => {
 // combining-mark order varies between sources; compare on the consonantal skeleton
 const rasm = (s) => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, '').replace(/[آأإٱ]/g, 'ا');
 
-test('ayahText returns the Uthmani text and strips leading basmalah', () => {
+test('ayahText returns the Hafs text, with no basmalah inside ayah 1', () => {
   assert.equal(rasm(qt.ayahText(1, 1)), 'بسم الله الرحمن الرحيم'); // Al-Fatihah 1 IS the basmalah
   assert.equal(rasm(qt.ayahText(2, 1)), 'الم'); // basmalah stripped from Al-Baqarah 1
   assert.ok(rasm(qt.ayahText(9, 1)).startsWith('براءة')); // At-Tawbah has no basmalah

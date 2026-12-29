@@ -83,6 +83,8 @@ function progressBar(percent, width) {
  * @param {'logical'|'visual'} [o.direction]  'logical' (default) emits raw text
  *        for the terminal to shape/reorder; 'visual' reshapes and reverses it
  *        itself, for a bare terminal with no bidi.
+ * @param {string} [o.translation]  QuranEnc translation key shown under the
+ *        current ayah (with its footnotes), or 'off'. Default english_saheeh.
  * @returns {string[]}
  */
 function frame(o) {
@@ -117,10 +119,14 @@ function frame(o) {
       ANSI.reset,
   ];
 
-  /* footer (2 lines) */
+  /* footer (3 lines): progress, source (QuranEnc's terms), keys */
+  const key = o.translation === undefined ? qt.DEFAULT_TRANSLATION : o.translation;
   const meter = `${progressBar(percent, 20)}  ${percent}%   ${idx} / ${quran.TOTAL_AYAT}`;
+  let source = qt.sourceLine(key);
+  if (displayWidth(source) > cols) source = 'QuranEnc.com';
   const footer = [
     ANSI.dim + pad(meter, cols, 'center') + ANSI.reset,
+    ANSI.dim + pad(source, cols, 'center') + ANSI.reset,
     ANSI.dim +
       pad('j/k move · g goto · f follow · r reload · q quit', cols, 'center') +
       ANSI.reset,
@@ -128,7 +134,7 @@ function frame(o) {
 
   /* body: current ayah bright, neighbours dim, packed to fill the middle */
   const bodyRows = Math.max(1, rows - header.length - footer.length - 2);
-  const blocks = buildBlocks(pos, contentW, bodyRows, shape);
+  const blocks = buildBlocks(pos, contentW, bodyRows, shape, key);
 
   const bodyLines = [];
   for (const b of blocks) {
@@ -150,11 +156,22 @@ function frame(o) {
  * The current ayah plus as many neighbours as fit in `maxRows`, current one
  * roughly centred in the stack.
  */
-function buildBlocks(pos, width, maxRows, shape = (s) => s) {
+function buildBlocks(pos, width, maxRows, shape = (s) => s, key = 'off') {
   const make = (p) => {
     const withMarker = `${qt.ayahText(p.surah, p.ayah)} ۝${qt.toArabicDigits(p.ayah)}`;
+    const current = p.surah === pos.surah && p.ayah === pos.ayah;
     const lines = wrap(withMarker, width).map((l) => pad(shape(l), width, 'right'));
-    return { lines, current: p.surah === pos.surah && p.ayah === pos.ayah };
+    const tr = current ? qt.translation(p.surah, p.ayah, key) : null;
+    if (tr) {
+      // QuranEnc's terms: the translation whole, footnotes kept.
+      lines.push('', ...wrap(tr.text, width).map((l) => pad(l, width, 'left')));
+      const notes = tr.footnotes.split('\n').filter(Boolean);
+      if (notes.length) lines.push('');
+      for (const note of notes) {
+        lines.push(...wrap(note, width).map((l) => ANSI.reset + ANSI.dim + pad(l, width, 'left')));
+      }
+    }
+    return { lines, current };
   };
 
   const current = make(pos);

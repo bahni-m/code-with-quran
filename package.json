@@ -1,6 +1,6 @@
 {
   "name": "code-with-quran",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Read the Qur'an in a terminal pane or a bundled browser page while a Claude Code session works — each prompt advances you one ayah. Activates with `claude --cwq`.",
   "keywords": [
     "quran",
@@ -39,6 +39,7 @@
   "scripts": {
     "test": "node --test",
     "build-data": "node scripts/build-data.js",
+    "fetch-text": "node scripts/fetch-quranenc.js",
     "start": "node bin/code-with-quran.js"
   },
   "engines": {

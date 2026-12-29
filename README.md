@@ -18,8 +18,9 @@ a terminal pane or a browser tab.
 ---
 
 Claude starts working, the ayah in your other pane moves forward, and you read a
-few lines instead of watching a spinner. The whole Uthmani text ships with the
-tool (Tanzil Project, ~1.3 MB), so the reader is instant and works offline.
+few lines instead of watching a spinner. The Qur'an text and two translations
+(English and Indonesian, with footnotes) come from [QuranEnc.com](https://quranenc.com)
+by IslamHouse and ship with the tool, so the reader is instant and works offline.
 
 ```
                           Al-Baqarah · البقرة · The Cow · Medinan
@@ -119,7 +120,8 @@ Config lives in `~/.code-with-quran/config.json`; set values with
 | `enabled` | `true` | Master switch. `false` makes advancing a no-op (the reader still works manually). |
 | `autopane` | `auto` | Auto-open the terminal reader pane on `claude --cwq`: `auto` splits a pane when you're in tmux or zellij, `off` never does, `tmux`/`zellij` pin it to one. |
 | `direction` | `logical` | How the **terminal** reader emits Arabic. `logical` sends raw text for the terminal to shape and reorder; `visual` reshapes and reverses it in code for a bare terminal with no bidi. See [If the Arabic looks scrambled](#if-the-arabic-looks-scrambled). |
-| `source` | `quran.com` | External site for `surface browser` — `quran.com`, `tanzil`, `quranwbw`, `alquran.cloud`. |
+| `translation` | `english_saheeh` | Translation under the current ayah, footnotes included: `english_saheeh` (Saheeh International), `indonesian_affairs` (Kemenag RI), or `off` for Arabic only. |
+| `source` | `quran.com` | External site for `surface browser` — `quran.com`, `tanzil`, `quranwbw`, `alquran.cloud`, `quranenc`. |
 | `browser` | `""` | Explicit browser command. Empty = your OS default. |
 | `browserArgs` | `""` | Extra arguments for that command. |
 | `font` | `""` | Font for the Arabic in the bundled browser page, e.g. `"Amiri Quran"`. It must be installed on your computer; the built-in list is the fallback. Refresh the page after changing it. The terminal reader uses your terminal's font. |
@@ -229,18 +231,27 @@ Three moving parts:
 
 ## The Qur'an text
 
-- `data/quran-uthmani.json` — the full Uthmani text, one entry per ayah (6236).
+All text comes from **[QuranEnc.com](https://quranenc.com)** (IslamHouse), fetched
+at build time and bundled, so reading never needs the network:
+
+- `data/quranenc/arabic.json` — the Qur'an text (Hafs, King Fahd Complex), 6,236 ayat.
+- `data/quranenc/english_saheeh.json` — Saheeh International (Noor International Center), with footnotes.
+- `data/quranenc/indonesian_affairs.json` — Kemenag RI (Ministry of Religious Affairs), with footnotes.
 - `data/surahs.json` — 114 surahs: names (transliterated + Arabic), meanings,
   ayah counts, revelation place.
 
-Text: **Tanzil Project** (Uthmani), CC BY 3.0, retrieved via
-[alquran.cloud](https://alquran.cloud). See
-[`data/QURAN-TEXT-LICENSE.txt`](data/QURAN-TEXT-LICENSE.txt). To rebuild:
+Every file is stored exactly as the API returns it — no trimming, no edits — and
+each records its QuranEnc version. Both readers show the source and version under
+the text, and the web reader links each ayah to QuranEnc so a reader can **report
+an error** straight to the translators. Terms: [`data/QURANENC-TERMS.md`](data/QURANENC-TERMS.md).
 
 ```bash
-curl -sS https://api.alquran.cloud/v1/quran/quran-uthmani -o /tmp/u.json
-node scripts/build-quran-text.js /tmp/u.json
+npm run fetch-text            # re-fetch everything from QuranEnc (~3 min)
+npm run fetch-text -- --check # byte-compare the bundled files with a fresh fetch
 ```
+
+Run `--check` when QuranEnc publishes a new version; a mismatch tells you which
+file changed.
 
 ## Development
 
@@ -251,7 +262,7 @@ npm test          # node:test — no network, no browser, no rc files touched
 | Module | Responsibility |
 | --- | --- |
 | `quran.js` | Surah metadata, progression maths (advance/rewind, reference parsing, URLs) |
-| `quran-text.js` | Uthmani text lookup |
+| `quran-text.js` | Bundled QuranEnc text + translations, source line, report link |
 | `arabic.js` | Zero-dep Arabic shaping + visual reordering for a bare terminal with no bidi |
 | `render.js` | Pure frame builder for the terminal reader (width-aware Arabic wrapping) |
 | `tui.js` | The terminal reader loop: raw input, state-file watch, alt-screen |
@@ -267,4 +278,4 @@ npm test          # node:test — no network, no browser, no rc files touched
 
 ## License
 
-Code: [MIT](LICENSE). Qur'an text: CC BY 3.0 (Tanzil Project).
+Code: [MIT](LICENSE). Qur'an text and translations: [QuranEnc.com](https://quranenc.com) (IslamHouse), used under their terms — see [`data/QURANENC-TERMS.md`](data/QURANENC-TERMS.md).

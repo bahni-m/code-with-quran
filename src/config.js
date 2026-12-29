@@ -43,7 +43,7 @@ const DEFAULTS = Object.freeze({
    * use `surface web` to read in the browser instead.
    */
   direction: 'logical',
-  /** Reader website (when surface includes browser): quran.com | tanzil | quranwbw | alquran.cloud */
+  /** Reader website (when surface includes browser): quran.com | tanzil | quranwbw | alquran.cloud | quranenc */
   source: 'quran.com',
   /** Explicit browser command, e.g. "firefox" or "google-chrome". Empty = OS default. */
   browser: '',
@@ -51,6 +51,11 @@ const DEFAULTS = Object.freeze({
   browserArgs: '',
   /** Installed font for the Arabic on the web reader's page. Empty = the built-in list. */
   font: '',
+  /**
+   * Translation shown under the current ayah (from QuranEnc.com, bundled):
+   * english_saheeh | indonesian_affairs | off.
+   */
+  translation: 'english_saheeh',
 });
 
 const KEY_TYPES = {
@@ -65,13 +70,15 @@ const KEY_TYPES = {
   browser: 'string',
   browserArgs: 'string',
   font: 'string',
+  translation: 'string',
 };
 
 const ENUMS = {
   surface: ['tui', 'web', 'browser', 'both'],
   autopane: ['off', 'tmux', 'zellij', 'auto'],
   direction: ['logical', 'visual'],
-  source: ['quran.com', 'tanzil', 'quranwbw', 'alquran.cloud'],
+  source: ['quran.com', 'tanzil', 'quranwbw', 'alquran.cloud', 'quranenc'],
+  translation: ['english_saheeh', 'indonesian_affairs', 'off'],
 };
 
 /** A plain font family name: it is written into the page's CSS, so nothing else gets through. */

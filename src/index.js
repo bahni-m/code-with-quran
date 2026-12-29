@@ -132,6 +132,9 @@ function nowAyah() {
       config.direction === 'logical'
         ? qt.ayahText(pos.surah, pos.ayah)
         : toVisual(qt.ayahText(pos.surah, pos.ayah)),
+    translation: qt.translation(pos.surah, pos.ayah, config.translation),
+    source: qt.sourceLine(config.translation),
+    reportUrl: qt.reportUrl(pos.surah, pos.ayah, config.translation),
     surah: quran.surah(pos.surah),
     url: quran.buildUrl(pos, config.source),
     progress: {
