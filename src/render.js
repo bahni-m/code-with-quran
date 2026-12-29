@@ -33,9 +33,12 @@ function displayWidth(str) {
 
 /* ─── text layout ──────────────────────────────────────────────────────── */
 
-/** Greedy word-wrap to `width` columns. Returns an array of lines. */
+/**
+ * Greedy word-wrap to `width` columns. Returns an array of lines.
+ * Splits on whitespace except U+00A0: QuranEnc's Arabic uses a no-break space to keep a pause mark (e.g. ۚ) on its word.
+ */
 function wrap(text, width) {
-  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  const words = String(text).trim().split(/[^\S\u00a0]+/).filter(Boolean);
   if (!words.length) return [''];
   const lines = [];
   let line = '';

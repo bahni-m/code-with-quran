@@ -213,3 +213,16 @@ test('tui.run() catches up to the latest position when follow mode resumes', asy
     await running;
   }
 });
+
+test('wrap keeps a pause mark glued to its word (no-break space)', () => {
+  const lines = render.wrap('ab\u00a0\u06da cd', 3);
+  assert.deepEqual(lines, ['ab\u00a0\u06da', 'cd']);
+});
+
+test('no Arabic line starts with a detached pause mark', () => {
+  const text = qt.ayahText(2, 26);
+  assert.ok(text.includes('\u00a0'), '2:26 has a no-break space in the QuranEnc text');
+  for (const width of [30, 40, 50, 60, 72]) {
+    for (const line of render.wrap(text, width)) assert.ok(!/^[\u06d6-\u06dc]/.test(line), `width ${width}: ${line}`);
+  }
+});
