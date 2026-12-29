@@ -8,8 +8,11 @@ const TEXT = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'data', 'quran-uthmani.json'), 'utf8')
 );
 
-/** The opening basmalah — shown as an unnumbered header, not stored per-ayah. */
-const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+/**
+ * The opening basmalah, shown as an unnumbered header (not stored per-ayah).
+ * Taken verbatim from Al-Fatihah 1:1 of the same text, so it matches the source.
+ */
+const BASMALAH = TEXT[1][0];
 
 /**
  * Uthmani text of one ayah.

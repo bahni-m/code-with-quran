@@ -177,6 +177,8 @@ const PAGE = `<!doctype html>
   .count { margin-top: .55rem; }
   .keys { margin-top: .5rem; opacity: .8; }
   .keys b { color: var(--accent); font-weight: 600; }
+  .src { margin-top: .5rem; opacity: .7; }
+  .src a { color: inherit; }
   #follow { color: var(--accent); }
   #follow.off { color: var(--dim); }
   #wrap.stale { opacity: .4; }
@@ -192,6 +194,7 @@ const PAGE = `<!doctype html>
     <div class="meter"><i id="bar"></i></div>
     <div class="count" id="count"></div>
     <div class="keys"><b>j</b>/<b>k</b> move · <b>g</b> goto · <b>f</b> follow · <b>r</b> reload · <b>q</b> quit</div>
+    <div class="src">Text: <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> · IslamHouse.com</div>
   </footer>
 </div>
 <script>

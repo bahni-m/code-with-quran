@@ -19,7 +19,7 @@ a terminal pane or a browser tab.
 
 Claude starts working, the ayah in your other pane moves forward, and you read a
 few lines instead of watching a spinner. The whole Uthmani text ships with the
-tool (Tanzil Project, ~1.3 MB), so the reader is instant and works offline.
+tool (from QuranEnc.com by IslamHouse.com, ~1.3 MB), so the reader is instant and works offline.
 
 ```
                           Al-Baqarah · البقرة · The Cow · Medinan
@@ -233,13 +233,21 @@ Three moving parts:
 - `data/surahs.json` — 114 surahs: names (transliterated + Arabic), meanings,
   ayah counts, revelation place.
 
-Text: **Tanzil Project** (Uthmani), CC BY 3.0, retrieved via
-[alquran.cloud](https://alquran.cloud). See
-[`data/QURAN-TEXT-LICENSE.txt`](data/QURAN-TEXT-LICENSE.txt). To rebuild:
+Text: **QuranEnc.com**, a project of [IslamHouse.com](https://islamhouse.com),
+used verbatim with their permission. The Arabic (Hafs, Uthmani script) is
+fetched from the [QuranEnc API](https://quranenc.com/api/v1/openapi.json) at
+build time and bundled, so the reader itself never touches the network. Version
+and fetch date: [`data/quran-text-source.json`](data/quran-text-source.json).
+Terms: [`data/QURAN-TEXT-LICENSE.txt`](data/QURAN-TEXT-LICENSE.txt).
+
+Spotted an error in the text? Report it to [QuranEnc](https://quranenc.com)
+so their scholars can fix it at the source; this repo never edits the text.
+
+To rebuild or check against the live API (Node 18+, no extra packages):
 
 ```bash
-curl -sS https://api.alquran.cloud/v1/quran/quran-uthmani -o /tmp/u.json
-node scripts/build-quran-text.js /tmp/u.json
+node scripts/build-quran-text.js           # fetch 114 surahs, write data/
+node scripts/build-quran-text.js --check   # compare only, exit 1 on any diff
 ```
 
 ## Development
@@ -267,4 +275,5 @@ npm test          # node:test — no network, no browser, no rc files touched
 
 ## License
 
-Code: [MIT](LICENSE). Qur'an text: CC BY 3.0 (Tanzil Project).
+Code: [MIT](LICENSE). Qur'an text: QuranEnc.com / IslamHouse.com, used with
+permission on the terms in [`data/QURAN-TEXT-LICENSE.txt`](data/QURAN-TEXT-LICENSE.txt).

@@ -1,0 +1,11 @@
+{
+  "provider": "QuranEnc.com (IslamHouse.com)",
+  "api": "https://quranenc.com/api/v1/translation/sura/english_saheeh/{surah}",
+  "field": "arabic_text",
+  "translationKey": "english_saheeh",
+  "translationVersion": "1.1.2",
+  "translationLastUpdate": "2025-06-24",
+  "fetched": "2026-12-29",
+  "surahs": 114,
+  "ayat": 6236
+}

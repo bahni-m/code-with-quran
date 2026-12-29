@@ -1,33 +1,32 @@
-The file `quran-uthmani.json` in this directory contains the Uthmani Qur'an
-text of the Tanzil Project, retrieved via the alquran.cloud API
-(edition: "quran-uthmani").
+The file `quran-uthmani.json` in this directory contains the Arabic Qur'an text
+(Hafs 'an 'Asim, Uthmani script) from QuranEnc.com, a project of IslamHouse.com,
+retrieved through the QuranEnc API (`arabic_text` field of
+https://quranenc.com/api/v1/translation/sura/<key>/<surah>).
+The exact translation key, version and fetch date are in
+`quran-text-source.json`.
 
 Build step (see ../scripts/build-quran-text.js):
-  - the stray BOM / zero-width no-break space is removed
-  - the unnumbered opening basmalah is moved out of ayah 1 for the 112 surahs
-    that carry it (Al-Fatihah and At-Tawbah excepted)
-  - no letters or diacritics of the Qur'anic text itself are altered
+  - runs at build time only; the reader never calls the network
+  - every ayah is stored exactly as QuranEnc serves it, byte for byte
+  - nothing is stripped, re-ordered or normalised (QuranEnc keeps the opening
+    basmalah out of ayah 1, so the reader shows it as an unnumbered header
+    taken from Al-Fatihah 1:1 of this same text)
+  - `node scripts/build-quran-text.js --check` verifies the bundled file still
+    matches the live API
 
 --------------------------------------------------------------------
-Tanzil Quran Text (Uthmani)
-Copyright (C) 2007-2024 Tanzil Project
-License: Creative Commons Attribution 3.0
+Source: QuranEnc.com · IslamHouse.com
+Used with permission of IslamHouse.com, on these conditions:
 
-This copy of the Quran text is carefully produced, highly verified and
-continuously monitored by a group of specialists at Tanzil Project.
+ - The text is used whole and unchanged.
+ - The source (QuranEnc.com / IslamHouse.com) is shown where the text
+   appears. The web reader shows it in its footer.
+ - The content stays free for users.
+ - Errors found in the text are reported to QuranEnc (https://quranenc.com),
+   not fixed locally.
+ - No AI is used to translate, summarise, explain or generate text from it.
+   This tool only displays the text verbatim.
 
-TERMS OF USE:
-
- - Permission is granted to copy and distribute verbatim copies of this
-   text, but CHANGING IT IS NOT ALLOWED.
-
- - This Quran text can be used in any website or application, provided
-   that its source (Tanzil Project) is clearly indicated, and a link is
-   made to tanzil.net to enable users to keep track of changes.
-
- - This copyright notice shall be included in all verbatim copies of the
-   text, and shall be reproduced appropriately in all files derived from
-   or containing substantial portion of this text.
-
-Please check updates at: http://tanzil.net/updates/
+The version number is kept and the file is refreshed when QuranEnc publishes
+a new version.
 --------------------------------------------------------------------

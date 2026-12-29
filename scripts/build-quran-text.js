@@ -2,76 +2,104 @@
 'use strict';
 
 /*
- * Builds data/quran-uthmani.json from the alquran.cloud "quran-uthmani" edition,
- * which serves the Tanzil Project Uthmani text.
+ * Builds data/quran-uthmani.json from QuranEnc.com (an IslamHouse.com project),
+ * the Arabic Hafs text served by the QuranEnc API with every translation.
+ *
+ * This runs at build time only. The reader itself stays zero-dependency and
+ * fully offline: it reads the bundled JSON and never calls the network.
  *
  * Output shape: { "<surahNumber>": ["<ayah 1>", "<ayah 2>", ...], ... }
+ * Provenance (translation key, version, fetch date) goes to
+ * data/quran-text-source.json.
+ *
+ * The text is stored verbatim, exactly as QuranEnc serves it (IslamHouse terms:
+ * used whole and unchanged). QuranEnc does not prepend the opening basmalah to
+ * ayah 1, so no stripping is needed: the reader shows the basmalah as an
+ * unnumbered header using Al-Fatihah 1:1 from the same text.
  *
  * Usage:
- *   curl -sS https://api.alquran.cloud/v1/quran/quran-uthmani -o /tmp/uthmani.json
- *   node scripts/build-quran-text.js /tmp/uthmani.json
+ *   node scripts/build-quran-text.js            # fetch all 114 surahs from the API
+ *   node scripts/build-quran-text.js --check    # fetch and compare, write nothing
+ *   QURANENC_KEY=english_saheeh node scripts/build-quran-text.js
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const srcPath = process.argv[2];
-if (!srcPath) {
-  console.error('Usage: node scripts/build-quran-text.js <alquran.cloud-response.json>');
-  process.exit(1);
-}
+const API = 'https://quranenc.com/api/v1';
+// The Arabic text is the same for every translation key; the key only picks
+// which translation record the request goes through (and its version stamp).
+const KEY = process.env.QURANENC_KEY || 'english_saheeh';
+const CHECK = process.argv.includes('--check');
+const DATA = path.join(__dirname, '..', 'data');
 
-const raw = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
-const surahs = raw && raw.data && raw.data.surahs;
-if (!Array.isArray(surahs) || surahs.length !== 114) {
-  console.error('Unexpected source shape: expected data.surahs with 114 entries');
-  process.exit(1);
-}
-
-const clean = (s) =>
-  String(s)
-    .replace(/﻿/g, '') // stray BOM / zero-width no-break space
-    .trim();
-
-// The alquran.cloud "quran-uthmani" edition prepends the opening basmalah to
-// ayah 1 of every surah except At-Tawbah (9). In the mushaf that basmalah is an
-// unnumbered opening, not part of ayah 1 — except in Al-Fatihah (1), where it
-// *is* ayah 1. So strip the prefix from ayah 1 of surahs 2..114 (excluding 9).
-// Compare on the consonantal skeleton (rasm): drop diacritics/tatweel and
-// fold alef variants. Combining-mark order and stray marks differ between
-// sources (e.g. surahs 95 and 97 carry an extra shadda on the ba). The stored
-// text itself is left exactly as distributed; only ayah 1's leading basmalah —
-// four tokens — is removed for surahs that carry it.
-const skeleton = (s) =>
-  String(s)
-    .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ﻿]/g, '')
-    .replace(/[آأإٱ]/g, 'ا');
-const BASMALAH_RASM = skeleton('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ');
-
-const out = {};
-let total = 0;
-let stripped = 0;
-for (const s of surahs) {
-  const ayat = s.ayahs.map((a) => clean(a.text));
-  const firstFour = ayat[0].split(' ').slice(0, 4).join(' ');
-  if (s.number !== 1 && s.number !== 9 && skeleton(firstFour) === BASMALAH_RASM) {
-    ayat[0] = ayat[0].split(' ').slice(4).join(' ').trim();
-    stripped += 1;
+async function getJson(url, tries = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      if (i >= tries) throw new Error(`${url}: ${err.message}`);
+      await new Promise((r) => setTimeout(r, 500 * i));
+    }
   }
-  out[s.number] = ayat;
-  total += ayat.length;
-}
-if (stripped !== 112) {
-  console.error(`Expected to strip the basmalah from 112 surahs, stripped ${stripped}`);
-  process.exit(1);
 }
 
-if (total !== 6236) {
-  console.error(`Ayah total mismatch: got ${total}, expected 6236`);
-  process.exit(1);
+async function main() {
+  const surahs = JSON.parse(fs.readFileSync(path.join(DATA, 'surahs.json'), 'utf8'));
+  if (surahs.length !== 114) throw new Error('data/surahs.json must list 114 surahs');
+
+  const list = await getJson(`${API}/translations/list`);
+  const meta = (list.translations || []).find((t) => t.key === KEY);
+  if (!meta) throw new Error(`QuranEnc translation key not found: ${KEY}`);
+
+  const out = {};
+  let total = 0;
+  for (const s of surahs) {
+    const { result } = await getJson(`${API}/translation/sura/${KEY}/${s.number}`);
+    if (!Array.isArray(result) || result.length !== s.ayahs) {
+      throw new Error(`Surah ${s.number}: expected ${s.ayahs} ayat, got ${result && result.length}`);
+    }
+    out[s.number] = result.map((a, i) => {
+      if (Number(a.sura) !== s.number || Number(a.aya) !== i + 1) {
+        throw new Error(`Surah ${s.number}: out-of-order record ${a.sura}:${a.aya}`);
+      }
+      if (typeof a.arabic_text !== 'string' || !a.arabic_text.trim()) {
+        throw new Error(`Empty arabic_text at ${s.number}:${i + 1}`);
+      }
+      return a.arabic_text;
+    });
+    total += result.length;
+  }
+  if (total !== 6236) throw new Error(`Ayah total mismatch: got ${total}, expected 6236`);
+
+  const textPath = path.join(DATA, 'quran-uthmani.json');
+  const body = JSON.stringify(out) + '\n';
+  if (CHECK) {
+    const same = fs.readFileSync(textPath, 'utf8') === body;
+    console.log(same ? 'OK: bundled text matches QuranEnc byte for byte' : 'DIFF: bundled text differs from QuranEnc');
+    process.exit(same ? 0 : 1);
+  }
+
+  fs.writeFileSync(textPath, body);
+  const source = {
+    provider: 'QuranEnc.com (IslamHouse.com)',
+    api: `${API}/translation/sura/${KEY}/{surah}`,
+    field: 'arabic_text',
+    translationKey: KEY,
+    translationVersion: meta.version,
+    translationLastUpdate: new Date(meta.last_update * 1000).toISOString().slice(0, 10),
+    fetched: new Date().toISOString().slice(0, 10),
+    surahs: 114,
+    ayat: total,
+  };
+  fs.writeFileSync(path.join(DATA, 'quran-text-source.json'), JSON.stringify(source, null, 2) + '\n');
+  const kb = Math.round(fs.statSync(textPath).size / 1024);
+  console.log(`Wrote ${total} ayat (${kb} KB) from QuranEnc ${KEY} v${meta.version} to ${textPath}`);
 }
 
-const outPath = path.join(__dirname, '..', 'data', 'quran-uthmani.json');
-fs.writeFileSync(outPath, JSON.stringify(out) + '\n');
-const kb = Math.round(fs.statSync(outPath).size / 1024);
-console.log(`Wrote ${total} ayat (${kb} KB) to ${outPath}`);
+main().catch((err) => {
+  console.error(err.message);
+  process.exit(1);
+});

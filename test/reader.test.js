@@ -27,11 +27,39 @@ test.afterEach(() => {
 // combining-mark order varies between sources; compare on the consonantal skeleton
 const rasm = (s) => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, '').replace(/[آأإٱ]/g, 'ا');
 
-test('ayahText returns the Uthmani text and strips leading basmalah', () => {
+test('ayahText returns the Uthmani text with no basmalah inside ayah 1', () => {
   assert.equal(rasm(qt.ayahText(1, 1)), 'بسم الله الرحمن الرحيم'); // Al-Fatihah 1 IS the basmalah
-  assert.equal(rasm(qt.ayahText(2, 1)), 'الم'); // basmalah stripped from Al-Baqarah 1
+  assert.equal(rasm(qt.ayahText(2, 1)), 'الم'); // no basmalah inside Al-Baqarah 1
   assert.ok(rasm(qt.ayahText(9, 1)).startsWith('براءة')); // At-Tawbah has no basmalah
   assert.ok(rasm(qt.ayahText(112, 1)).startsWith('قل هو الله احد'));
+});
+
+test('bundled text: 114 surahs, ayah counts match surahs.json, total 6236', () => {
+  const text = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'quran-uthmani.json'), 'utf8'));
+  assert.equal(Object.keys(text).length, 114);
+  let total = 0;
+  for (let s = 1; s <= 114; s++) {
+    assert.equal(text[s].length, quran.surah(s).ayahs, `surah ${s} ayah count`);
+    total += text[s].length;
+  }
+  assert.equal(total, 6236);
+});
+
+test('text source is QuranEnc (IslamHouse) and recorded', () => {
+  const src = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'quran-text-source.json'), 'utf8'));
+  assert.match(src.provider, /QuranEnc/);
+  assert.match(src.provider, /IslamHouse/);
+  assert.equal(src.ayat, 6236);
+  assert.ok(src.translationVersion, 'version stamp kept');
+});
+
+test('basmalah header is Al-Fatihah 1:1 verbatim', () => {
+  assert.equal(qt.BASMALAH, qt.ayahText(1, 1));
+});
+
+test('wrap keeps a pause mark glued to its word (no-break space)', () => {
+  const lines = render.wrap('ab\u00a0\u06da cd', 3);
+  assert.deepEqual(lines, ['ab\u00a0\u06da', 'cd']);
 });
 
 test('ayahText clamps out-of-range references', () => {
