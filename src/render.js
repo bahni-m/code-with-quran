@@ -90,7 +90,7 @@ function progressBar(percent, width) {
  *        current ayah (with its footnotes), or 'off'. Default english_saheeh.
  * @param {number} [o.scroll]  line offset inside a current ayah too long for
  *        the pane (clamped).
- * @returns {{lines: string[], scroll: number, maxScroll: number}}
+ * @returns {{lines: string[], scroll: number, maxScroll: number, view: number}}
  */
 function layout(o) {
   const cols = Math.max(24, o.cols || 80);
@@ -150,10 +150,11 @@ function layout(o) {
   // marker saying there is more above or below.
   let scroll = 0;
   let maxScroll = 0;
+  let view = bodyRows;
   const cur = blocks.find((b) => b.current);
   if (cur && cur.lines.length > bodyRows) {
     const all = cur.lines;
-    const view = Math.max(1, bodyRows - 2); // 1 row for each marker
+    view = Math.max(1, bodyRows - 2); // 1 row for each marker
     maxScroll = Math.max(0, all.length - view);
     scroll = Math.max(0, Math.min(maxScroll, o.scroll || 0));
     // long form if it fits, else just the arrow and count
@@ -183,7 +184,7 @@ function layout(o) {
   const body = [...Array(padTop).fill(''), ...bodyLines].slice(0, bodyRows);
   while (body.length < bodyRows) body.push('');
 
-  return { lines: [...header, '', ...body, '', ...footer].slice(0, rows), scroll, maxScroll };
+  return { lines: [...header, '', ...body, '', ...footer].slice(0, rows), scroll, maxScroll, view };
 }
 
 /** The reader frame as an array of at most `rows` strings (see layout). */

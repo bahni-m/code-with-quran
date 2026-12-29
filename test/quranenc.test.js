@@ -183,3 +183,9 @@ test('wrap keeps every pause mark on its word (QuranEnc no-break space)', () => 
   }
   assert.ok(checked > 100, `expected many ayat with a no-break space, found ${checked}`);
 });
+
+test('the scroll window size is reported so a key press never skips a line', () => {
+  const r = render.layout({ cols: 50, rows: 14, position: { surah: 2, ayah: 282 } });
+  assert.ok(r.maxScroll > 0);
+  assert.ok(r.view >= 1 && r.view < 3, `50x14 leaves a small window (${r.view})`);
+});
