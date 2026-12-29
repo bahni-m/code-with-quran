@@ -30,7 +30,8 @@ by IslamHouse and ship with the tool, so the reader is instant and works offline
                               حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ ۝٢٥٥
 
                        █████████░░░░░░░░░░░  34.5%   2150 / 6236
-                   j/k move · g goto · f follow · r reload · q quit
+          Translation: Saheeh International (Noor International Center), QuranEnc.com, v1.1.2
+                 j/k ayah · space/u scroll · g goto · f follow · q quit
 ```
 
 ## Quickstart
@@ -91,8 +92,10 @@ page**:
 
 | Key | Action |
 | --- | --- |
-| `j` / `→` / `space` | next ayah |
+| `j` / `→` | next ayah |
 | `k` / `←` | previous ayah |
+| `space` | scroll down a long ayah (translation + footnotes) that doesn't fit the pane; at its end, next ayah |
+| `d` / `PgDn`, `u` / `PgUp` | scroll down / up inside the ayah |
 | `g` | jump to a reference (`2:255`, `Al-Kahf`, `baqarah 255`) |
 | `f` | follow on/off (whether the view jumps when Claude advances) |
 | `r` | reload from disk |
@@ -216,7 +219,7 @@ Three moving parts:
 | `serve` | Browser reader — local page on `127.0.0.1`, RTL always right |
 | `start` | Open the reader(s) for your `surface` (the wrapper runs this) |
 | `open-pane` | Split off a terminal reader pane (tmux / zellij) |
-| `now` | Print the current ayah (Arabic + ref) |
+| `now` | Print the current ayah (Arabic, translation + footnotes, ref, source line, report-an-error link) |
 | `open` *(default)* | Advance the pointer (+ browser if `surface` includes it) |
 | `open --session-only` | No-op unless started via `claude --cwq` (the hook uses this) |
 | `open --force` | Ignore the cooldown |

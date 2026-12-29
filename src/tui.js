@@ -43,6 +43,8 @@ function run(opts = {}) {
 
   return new Promise((resolve) => {
     let following = true;
+    let scroll = 0;
+    let maxScroll = 0;
     let pos = posFromDisk();
     let lastSelfWrite = 0;
     let watcher = null;
@@ -64,7 +66,7 @@ function run(opts = {}) {
 
     function paint() {
       const cfg = loadConfig();
-      const lines = render.frame({
+      const res = render.layout({
         cols: out.columns || 80,
         rows: out.rows || 24,
         position: pos,
@@ -72,11 +74,23 @@ function run(opts = {}) {
         paused: cfg.enabled === false,
         direction: cfg.direction,
         translation: cfg.translation,
+        scroll,
       });
-      out.write(CLEAR + lines.join('\r\n'));
+      scroll = res.scroll;
+      maxScroll = res.maxScroll;
+      out.write(CLEAR + res.lines.join('\r\n'));
+    }
+
+    // Scroll inside an ayah too long for the pane; space at the end moves on.
+    function scrollBy(delta, advanceAtEnd) {
+      if (delta > 0 && scroll >= maxScroll) return advanceAtEnd ? move(+1) : undefined;
+      if (delta < 0 && scroll <= 0) return undefined;
+      scroll = Math.max(0, Math.min(maxScroll, scroll + delta));
+      return paint();
     }
 
     function move(delta) {
+      scroll = 0;
       pos =
         delta > 0 ? quran.advance(pos, delta, true) : quran.rewind(pos, -delta, true);
       persist();
@@ -93,6 +107,7 @@ function run(opts = {}) {
           if (disk.surah === pos.surah && disk.ayah === pos.ayah) return;
           if (following) {
             pos = disk;
+            scroll = 0;
             paint();
           }
         });
@@ -129,8 +144,15 @@ function run(opts = {}) {
         case 'n':
         case 'right':
         case 'down':
-        case 'space':
           return move(+1);
+        case 'space':
+        case 'pagedown':
+          return scrollBy(+3, key.name === 'space');
+        case 'd':
+          return scrollBy(+3, false);
+        case 'u':
+        case 'pageup':
+          return scrollBy(-3, false);
         case 'k':
         case 'p':
         case 'left':
@@ -139,9 +161,11 @@ function run(opts = {}) {
         case 'f':
           following = !following;
           if (following) pos = posFromDisk();
+          scroll = 0;
           return paint();
         case 'r':
           pos = posFromDisk();
+          scroll = 0;
           return paint();
         case 'g':
           return promptGoto();
