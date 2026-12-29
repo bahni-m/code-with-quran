@@ -123,7 +123,10 @@ function frame(o) {
   const key = o.translation === undefined ? qt.DEFAULT_TRANSLATION : o.translation;
   const meter = `${progressBar(percent, 20)}  ${percent}%   ${idx} / ${quran.TOTAL_AYAT}`;
   let source = qt.sourceLine(key);
-  if (displayWidth(source) > cols) source = 'QuranEnc.com';
+  if (displayWidth(source) > cols) {
+    const m = qt.translationMeta(key);
+    source = m ? `QuranEnc.com v${m.version}` : 'QuranEnc.com';
+  }
   const footer = [
     ANSI.dim + pad(meter, cols, 'center') + ANSI.reset,
     ANSI.dim + pad(source, cols, 'center') + ANSI.reset,
@@ -135,6 +138,17 @@ function frame(o) {
   /* body: current ayah bright, neighbours dim, packed to fill the middle */
   const bodyRows = Math.max(1, rows - header.length - footer.length - 2);
   const blocks = buildBlocks(pos, contentW, bodyRows, shape, key);
+
+  // A short pane can't hold a long ayah with its translation and footnotes.
+  // Never cut it silently: QuranEnc's terms ask for the text whole, so say
+  // where the rest is (the web reader always shows all of it).
+  const cur = blocks.find((b) => b.current);
+  if (cur && cur.lines.length > bodyRows) {
+    const long = '… more in the web reader: code-with-quran serve';
+    const more = displayWidth(long) <= contentW ? long : '… more: cwq serve';
+    cur.lines = [...cur.lines.slice(0, Math.max(0, bodyRows - 1)), ANSI.reset + ANSI.fg(179) + pad(more, contentW, 'left')];
+    cur.truncated = true;
+  }
 
   const bodyLines = [];
   for (const b of blocks) {

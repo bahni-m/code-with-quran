@@ -89,3 +89,27 @@ test('web frame carries translation, source and report link; config can switch i
     else process.env.CODE_WITH_QURAN_HOME = prev;
   }
 });
+
+test('a short pane never cuts the translation silently', () => {
+  for (const [cols, rows] of [[80, 24], [40, 20]]) {
+    const lines = render.frame({ cols, rows, position: { surah: 2, ayah: 255 } }).map(render.stripAnsi);
+    assert.ok(lines.length <= rows);
+    assert.ok(lines.some((l) => /… more/.test(l)), `${cols}x${rows} should say the text continues`);
+  }
+  const tall = render.frame({ cols: 100, rows: 80, position: { surah: 2, ayah: 255 } }).map(render.stripAnsi);
+  assert.ok(!tall.some((l) => /… more/.test(l)));
+  assert.ok(tall.some((l) => l.includes('[103] Whose greatness is unlimited')));
+});
+
+test('narrow pane keeps the version in the source line', () => {
+  const v = qt.translationMeta('english_saheeh').version;
+  const lines = render.frame({ cols: 40, rows: 20, position: { surah: 1, ayah: 1 } }).map(render.stripAnsi);
+  assert.ok(lines.some((l) => l.includes(`QuranEnc.com v${v}`)));
+});
+
+test('quranenc browser link follows the configured translation', () => {
+  assert.equal(quran.buildUrl({ surah: 2, ayah: 255 }, 'quranenc', 'indonesian_affairs'),
+    'https://quranenc.com/en/browse/indonesian_affairs/2#ayah-255');
+  assert.equal(quran.buildUrl({ surah: 2, ayah: 255 }, 'quranenc', 'off'),
+    'https://quranenc.com/en/browse/english_saheeh/2#ayah-255');
+});
