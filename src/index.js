@@ -42,7 +42,7 @@ function open(opts = {}) {
   const config = loadConfig();
   const state = loadState();
   const shownFrom = position(state);
-  const url = quran.buildUrl(shownFrom, config.source);
+  const url = quran.buildUrl(shownFrom, config.source, config.translation);
   const idx = quran.absoluteIndex(shownFrom);
   const progress = {
     index: idx,
@@ -132,8 +132,11 @@ function nowAyah() {
       config.direction === 'logical'
         ? qt.ayahText(pos.surah, pos.ayah)
         : toVisual(qt.ayahText(pos.surah, pos.ayah)),
+    translation: qt.translation(pos.surah, pos.ayah, config.translation),
+    source: qt.sourceLine(config.translation),
+    reportUrl: qt.reportUrl(pos.surah, pos.ayah, config.translation),
     surah: quran.surah(pos.surah),
-    url: quran.buildUrl(pos, config.source),
+    url: quran.buildUrl(pos, config.source, config.translation),
     progress: {
       index: idx,
       total: quran.TOTAL_AYAT,
@@ -152,7 +155,7 @@ function status() {
     position: pos,
     label: quran.label(pos),
     surah: quran.surah(pos.surah),
-    url: quran.buildUrl(pos, config.source),
+    url: quran.buildUrl(pos, config.source, config.translation),
     progress: {
       index: idx,
       total: quran.TOTAL_AYAT,

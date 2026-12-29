@@ -17,7 +17,7 @@ const registry = require('./web-registry');
  * A terminal grid can't lay out right-to-left Arabic reliably — tmux has no bidi
  * engine and terminals disagree — so the honest place to *read* is a browser,
  * where RTL is a solved problem. This is a zero-dependency local HTTP server
- * that serves the bundled Uthmani text as one quiet page and advances in step
+ * that serves the bundled QuranEnc text as one quiet page and advances in step
  * with the state file, exactly like the TUI reader.
  *
  * Bound to 127.0.0.1 only. Deduped through web-registry.js: the first
@@ -83,6 +83,8 @@ function goto(ref) {
  */
 function frameData(span = DEFAULT_SPAN) {
   const pos = position(loadState());
+  const key = configuredTranslation();
+  const meta = qt.translationMeta(key);
   const s = quran.surah(pos.surah);
   const idx = quran.absoluteIndex(pos);
 
@@ -99,6 +101,18 @@ function frameData(span = DEFAULT_SPAN) {
     },
     basmalah: pos.ayah === 1 && qt.hasOpeningBasmalah(pos.surah) ? qt.BASMALAH : null,
     ayat: collectAyat(pos, span),
+    // QuranEnc's terms: translation whole with footnotes, source + version shown,
+    // and a way to report an error back to their translators.
+    translation: meta
+      ? {
+          key,
+          direction: meta.direction,
+          language: meta.language,
+          ...qt.translation(pos.surah, pos.ayah, key),
+        }
+      : null,
+    source: qt.sourceLine(key),
+    reportUrl: qt.reportUrl(pos.surah, pos.ayah, key),
     progress: {
       index: idx,
       total: quran.TOTAL_AYAT,
@@ -118,6 +132,15 @@ function configuredFont() {
     return loadConfig().font;
   } catch {
     return '';
+  }
+}
+
+/** The configured translation key; an unreadable config falls back to the default. */
+function configuredTranslation() {
+  try {
+    return loadConfig().translation;
+  } catch {
+    return qt.DEFAULT_TRANSLATION;
   }
 }
 
@@ -171,6 +194,10 @@ const PAGE = `<!doctype html>
     vertical-align: .35em; unicode-bidi: isolate;
   }
   #ayat { transition: opacity .35s; }
+  .tr { margin: -.6rem auto 1.6rem; max-width: 620px; font-size: 1.02rem; line-height: 1.6; }
+  .tr .fn { margin-top: .7rem; color: var(--dim); font-size: .8rem; line-height: 1.5; text-align: start; white-space: pre-line; }
+  .src { margin-top: .6rem; }
+  .src a { color: var(--accent); }
   footer { margin-top: 2.6rem; color: var(--dim); font-size: 12px; }
   .meter { height: 3px; background: var(--rule); border-radius: 3px; overflow: hidden; margin: .8rem auto 0; max-width: 260px; }
   .meter > i { display: block; height: 100%; background: var(--accent); transition: width .5s; }
@@ -191,6 +218,7 @@ const PAGE = `<!doctype html>
     <div><span id="follow">● following</span> — each prompt moves one ayah</div>
     <div class="meter"><i id="bar"></i></div>
     <div class="count" id="count"></div>
+    <div class="src"><span id="source"></span> · <a id="report" href="https://quranenc.com" target="_blank" rel="noopener">Report an error</a></div>
     <div class="keys"><b>j</b>/<b>k</b> move · <b>g</b> goto · <b>f</b> follow · <b>r</b> reload · <b>q</b> quit</div>
   </footer>
 </div>
@@ -199,8 +227,8 @@ const PAGE = `<!doctype html>
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
-    return String(s).replace(/[&<>]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c];
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
 
@@ -216,10 +244,18 @@ const PAGE = `<!doctype html>
 
     var ayat = $('ayat');
     ayat.style.opacity = 0;
+    var t = d.translation;
     ayat.innerHTML = d.ayat.map(function (a) {
-      return '<div class="ayah' + (a.current ? ' current' : '') + '">' +
+      var html = '<div class="ayah' + (a.current ? ' current' : '') + '">' +
         esc(a.text) + '<span class="n">' + esc(a.numeral) + '</span></div>';
+      if (a.current && t) {
+        html += '<div class="tr" dir="' + esc(t.direction || 'ltr') + '" lang="' + esc(t.language || '') + '">' +
+          esc(t.text) + (t.footnotes ? '<div class="fn">' + esc(t.footnotes) + '</div>' : '') + '</div>';
+      }
+      return html;
     }).join('');
+    $('source').textContent = d.source;
+    $('report').href = d.reportUrl;
     requestAnimationFrame(function () { ayat.style.opacity = 1; });
 
     $('bar').style.width = d.progress.percent + '%';

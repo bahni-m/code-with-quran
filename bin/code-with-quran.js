@@ -249,7 +249,10 @@ function main() {
       if (flags.json) {
         out(flags, null, n);
       } else {
-        process.stdout.write(`${n.arabicVisual}\n${n.label}\n`);
+        const tr = n.translation
+          ? `${n.translation.text}\n${n.translation.footnotes ? n.translation.footnotes + '\n' : ''}`
+          : '';
+        process.stdout.write(`${n.arabicVisual}\n${tr}${n.label}\n${n.source}\n`);
       }
       return;
     }
