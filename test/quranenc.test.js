@@ -165,3 +165,21 @@ test('quranenc browser link follows the configured translation', () => {
   assert.equal(quran.buildUrl({ surah: 2, ayah: 255 }, 'quranenc', 'off'),
     'https://quranenc.com/en/browse/english_saheeh/2#ayah-255');
 });
+
+test('wrap keeps every pause mark on its word (QuranEnc no-break space)', () => {
+  const nb = (x) => (x.match(/\u00a0/g) || []).length;
+  let checked = 0;
+  for (let surah = 1; surah <= 114; surah++) {
+    for (let ayah = 1; ayah <= quran.surah(surah).ayahs; ayah++) {
+      const ar = qt.ayahText(surah, ayah);
+      if (!nb(ar)) continue;
+      checked++;
+      for (const width of [30, 72]) {
+        const lines = render.wrap(ar, width);
+        assert.equal(nb(lines.join(' ')), nb(ar), `${surah}:${ayah} lost a no-break space at ${width} cols`);
+        assert.ok(lines.every((l) => !/^[\u06d6-\u06dc]/.test(l)), `${surah}:${ayah} line starts with a lone pause mark`);
+      }
+    }
+  }
+  assert.ok(checked > 100, `expected many ayat with a no-break space, found ${checked}`);
+});
