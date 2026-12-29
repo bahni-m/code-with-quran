@@ -33,9 +33,12 @@ function displayWidth(str) {
 
 /* ─── text layout ──────────────────────────────────────────────────────── */
 
-/** Greedy word-wrap to `width` columns. Returns an array of lines. */
+/**
+ * Greedy word-wrap to `width` columns. Returns an array of lines.
+ * Splits on whitespace except U+00A0: QuranEnc's Arabic uses a no-break space to keep a pause mark (e.g. ۚ) on its word.
+ */
 function wrap(text, width) {
-  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  const words = String(text).trim().split(/[^\S\u00a0]+/).filter(Boolean);
   if (!words.length) return [''];
   const lines = [];
   let line = '';
@@ -85,9 +88,11 @@ function progressBar(percent, width) {
  *        itself, for a bare terminal with no bidi.
  * @param {string} [o.translation]  QuranEnc translation key shown under the
  *        current ayah (with its footnotes), or 'off'. Default english_saheeh.
- * @returns {string[]}
+ * @param {number} [o.scroll]  line offset inside a current ayah too long for
+ *        the pane (clamped).
+ * @returns {{lines: string[], scroll: number, maxScroll: number}}
  */
-function frame(o) {
+function layout(o) {
   const cols = Math.max(24, o.cols || 80);
   const rows = Math.max(10, o.rows || 24);
   const shape = o.direction === 'visual' ? arabic.toVisual : (s) => s;
@@ -122,17 +127,17 @@ function frame(o) {
   /* footer (3 lines): progress, source (QuranEnc's terms), keys */
   const key = o.translation === undefined ? qt.DEFAULT_TRANSLATION : o.translation;
   const meter = `${progressBar(percent, 20)}  ${percent}%   ${idx} / ${quran.TOTAL_AYAT}`;
-  let source = qt.sourceLine(key);
-  if (displayWidth(source) > cols) {
-    const m = qt.translationMeta(key);
-    source = m ? `QuranEnc.com v${m.version}` : 'QuranEnc.com';
-  }
+  // QuranEnc's terms: translation name, site and version always shown. On a
+  // narrow pane the line wraps onto more rows; nothing is dropped.
+  const sourceLines = wrap(qt.sourceLine(key), cols).map(
+    (l) => ANSI.dim + pad(l, cols, 'center') + ANSI.reset
+  );
   const footer = [
     ANSI.dim + pad(meter, cols, 'center') + ANSI.reset,
-    ANSI.dim + pad(source, cols, 'center') + ANSI.reset,
-    ANSI.dim +
-      pad('j/k move · g goto · f follow · r reload · q quit', cols, 'center') +
-      ANSI.reset,
+    ...sourceLines,
+    ...wrap('j/k ayah · space/u scroll · g goto · f follow · q quit', cols).map(
+      (l) => ANSI.dim + pad(l, cols, 'center') + ANSI.reset
+    ),
   ];
 
   /* body: current ayah bright, neighbours dim, packed to fill the middle */
@@ -140,14 +145,29 @@ function frame(o) {
   const blocks = buildBlocks(pos, contentW, bodyRows, shape, key);
 
   // A short pane can't hold a long ayah with its translation and footnotes.
-  // Never cut it silently: QuranEnc's terms ask for the text whole, so say
-  // where the rest is (the web reader always shows all of it).
+  // Never cut it: QuranEnc's terms ask for the text whole. Show a window of
+  // the current ayah that the reader scrolls (space/d down, u up), with a
+  // marker saying there is more above or below.
+  let scroll = 0;
+  let maxScroll = 0;
   const cur = blocks.find((b) => b.current);
   if (cur && cur.lines.length > bodyRows) {
-    const long = '… more in the web reader: code-with-quran serve';
-    const more = displayWidth(long) <= contentW ? long : '… more: cwq serve';
-    cur.lines = [...cur.lines.slice(0, Math.max(0, bodyRows - 1)), ANSI.reset + ANSI.fg(179) + pad(more, contentW, 'left')];
-    cur.truncated = true;
+    const all = cur.lines;
+    const view = Math.max(1, bodyRows - 2); // 1 row for each marker
+    maxScroll = Math.max(0, all.length - view);
+    scroll = Math.max(0, Math.min(maxScroll, o.scroll || 0));
+    // long form if it fits, else just the arrow and count
+    const mark = (t) =>
+      ANSI.reset + ANSI.fg(179) + pad(displayWidth(t) <= contentW ? t : t.replace(/ more.*$/, ''), contentW, 'left');
+    const shown = all.slice(scroll, scroll + view);
+    const below = all.length - scroll - shown.length;
+    cur.lines = [
+      mark(scroll > 0 ? `↑ ${scroll} more line${scroll === 1 ? '' : 's'} · u` : ''),
+      ...shown,
+      mark(below > 0 ? `↓ ${below} more line${below === 1 ? '' : 's'} · space` : '— end of ayah —'),
+    ];
+    blocks.length = 0;
+    blocks.push(cur);
   }
 
   const bodyLines = [];
@@ -163,7 +183,12 @@ function frame(o) {
   const body = [...Array(padTop).fill(''), ...bodyLines].slice(0, bodyRows);
   while (body.length < bodyRows) body.push('');
 
-  return [...header, '', ...body, '', ...footer].slice(0, rows);
+  return { lines: [...header, '', ...body, '', ...footer].slice(0, rows), scroll, maxScroll };
+}
+
+/** The reader frame as an array of at most `rows` strings (see layout). */
+function frame(o) {
+  return layout(o).lines;
 }
 
 /**
@@ -224,4 +249,4 @@ function buildBlocks(pos, width, maxRows, shape = (s) => s, key = 'off') {
   return blocks;
 }
 
-module.exports = { ANSI, stripAnsi, displayWidth, wrap, pad, progressBar, frame };
+module.exports = { ANSI, stripAnsi, displayWidth, wrap, pad, progressBar, frame, layout };

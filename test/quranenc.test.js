@@ -90,21 +90,73 @@ test('web frame carries translation, source and report link; config can switch i
   }
 });
 
-test('a short pane never cuts the translation silently', () => {
-  for (const [cols, rows] of [[80, 24], [40, 20]]) {
-    const lines = render.frame({ cols, rows, position: { surah: 2, ayah: 255 } }).map(render.stripAnsi);
-    assert.ok(lines.length <= rows);
-    assert.ok(lines.some((l) => /… more/.test(l)), `${cols}x${rows} should say the text continues`);
+// Join the words of a frame's body, for comparing with the bundled text.
+const words = (str) => render.stripAnsi(str).replace(/\s+/g, ' ').trim();
+
+/** Every line of the current ayah a reader can reach by scrolling. */
+function readAll(o) {
+  const first = render.layout(o);
+  const seen = [];
+  for (let s = 0; s <= first.maxScroll; s++) {
+    const { lines, scroll } = render.layout({ ...o, scroll: s });
+    assert.ok(lines.length <= o.rows, 'frame never taller than the pane');
+    assert.equal(scroll, s);
+    seen.push(lines.join('\n'));
   }
+  return { maxScroll: first.maxScroll, text: words(seen.join('\n')) };
+}
+
+test('a short pane scrolls through the whole translation and every footnote', () => {
+  for (const [cols, rows] of [[80, 24], [60, 30], [40, 20]]) {
+    for (const [surah, ayah] of [[1, 1], [2, 255], [2, 282]]) {
+      const o = { cols, rows, position: { surah, ayah } };
+      const { maxScroll, text } = readAll(o);
+      assert.ok(maxScroll > 0, `${cols}x${rows} ${surah}:${ayah} needs scrolling`);
+      const tr = qt.translation(surah, ayah, 'english_saheeh');
+      for (const w of words(tr.text).split(' ')) assert.ok(text.includes(w), `missing "${w}"`);
+      for (const note of tr.footnotes.split('\n').filter(Boolean)) {
+        // each footnote's words appear, in order, somewhere in what was shown
+        const last = words(note).split(' ').slice(-4).join(' ');
+        assert.ok(text.includes(last), `${cols}x${rows} ${surah}:${ayah} footnote end "${last}" unreachable`);
+      }
+      const top = render.layout(o).lines.map(render.stripAnsi);
+      assert.ok(top.some((l) => /↓ \d+ more line/.test(l)), 'says there is more below');
+      const end = render.layout({ ...o, scroll: maxScroll }).lines.map(render.stripAnsi);
+      assert.ok(end.some((l) => l.includes('end of ayah')));
+      assert.ok(end.some((l) => /↑ \d+ more line/.test(l)), 'says there is more above');
+    }
+  }
+});
+
+test('no ayah in the Qur\u2019an loses a word in an 80x24 pane', () => {
+  const quranMod = require('../src/quran');
+  for (let surah = 1; surah <= 114; surah++) {
+    for (let ayah = 1; ayah <= quranMod.surah(surah).ayahs; ayah++) {
+      const o = { cols: 80, rows: 24, position: { surah, ayah } };
+      const tr = qt.translation(surah, ayah, 'english_saheeh');
+      const { text } = readAll(o);
+      const want = words([tr.text, tr.footnotes].join(' ')).split(' ');
+      const tail = want.slice(-3).join(' ');
+      assert.ok(text.includes(tail), `${surah}:${ayah} ends with "${tail}" but it can't be reached`);
+    }
+  }
+});
+
+test('a pane that fits the ayah shows it whole without markers', () => {
   const tall = render.frame({ cols: 100, rows: 80, position: { surah: 2, ayah: 255 } }).map(render.stripAnsi);
-  assert.ok(!tall.some((l) => /… more/.test(l)));
+  assert.ok(!tall.some((l) => /more line|end of ayah/.test(l)));
   assert.ok(tall.some((l) => l.includes('[103] Whose greatness is unlimited')));
 });
 
-test('narrow pane keeps the version in the source line', () => {
-  const v = qt.translationMeta('english_saheeh').version;
-  const lines = render.frame({ cols: 40, rows: 20, position: { surah: 1, ayah: 1 } }).map(render.stripAnsi);
-  assert.ok(lines.some((l) => l.includes(`QuranEnc.com v${v}`)));
+test('narrow panes keep translation name, site and version in the source line', () => {
+  for (const key of ['english_saheeh', 'indonesian_affairs']) {
+    const full = qt.sourceLine(key);
+    for (const cols of [80, 60, 40, 24]) {
+      const lines = render.frame({ cols, rows: 24, position: { surah: 1, ayah: 1 }, translation: key })
+        .map(render.stripAnsi);
+      assert.ok(words(lines.join(' ')).includes(full), `${key} at ${cols} cols should show "${full}"`);
+    }
+  }
 });
 
 test('quranenc browser link follows the configured translation', () => {
@@ -112,4 +164,22 @@ test('quranenc browser link follows the configured translation', () => {
     'https://quranenc.com/en/browse/indonesian_affairs/2#ayah-255');
   assert.equal(quran.buildUrl({ surah: 2, ayah: 255 }, 'quranenc', 'off'),
     'https://quranenc.com/en/browse/english_saheeh/2#ayah-255');
+});
+
+test('wrap keeps every pause mark on its word (QuranEnc no-break space)', () => {
+  const nb = (x) => (x.match(/\u00a0/g) || []).length;
+  let checked = 0;
+  for (let surah = 1; surah <= 114; surah++) {
+    for (let ayah = 1; ayah <= quran.surah(surah).ayahs; ayah++) {
+      const ar = qt.ayahText(surah, ayah);
+      if (!nb(ar)) continue;
+      checked++;
+      for (const width of [30, 72]) {
+        const lines = render.wrap(ar, width);
+        assert.equal(nb(lines.join(' ')), nb(ar), `${surah}:${ayah} lost a no-break space at ${width} cols`);
+        assert.ok(lines.every((l) => !/^[\u06d6-\u06dc]/.test(l)), `${surah}:${ayah} line starts with a lone pause mark`);
+      }
+    }
+  }
+  assert.ok(checked > 100, `expected many ayat with a no-break space, found ${checked}`);
 });

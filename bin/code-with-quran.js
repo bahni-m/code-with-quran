@@ -252,7 +252,7 @@ function main() {
         const tr = n.translation
           ? `${n.translation.text}\n${n.translation.footnotes ? n.translation.footnotes + '\n' : ''}`
           : '';
-        process.stdout.write(`${n.arabicVisual}\n${tr}${n.label}\n${n.source}\n`);
+        process.stdout.write(`${n.arabicVisual}\n${tr}${n.label}\n${n.source}\nReport an error: ${n.reportUrl}\n`);
       }
       return;
     }
